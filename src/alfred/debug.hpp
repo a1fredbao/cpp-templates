@@ -287,8 +287,8 @@ private:
 
 #define ALFRED_DBG(...)                                                        \
 	do {                                                                       \
-		std::cerr << alfred::debug::kKey << "[" << __FILE__ << ":" << __LINE__ \
-		          << "] " << alfred::debug::kValue;                            \
+		std::cerr << alfred::debug::kKey << "[" << __LINE__ << "] "            \
+		          << alfred::debug::kValue;                                    \
 		alfred::debug::print_values(std::cerr, __VA_ARGS__);                   \
 		std::cerr << alfred::debug::kReset << '\n';                            \
 	} while (false)
