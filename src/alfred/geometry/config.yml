@@ -14,6 +14,9 @@ contents:
   - name: Convex
     codes:
       - convex.hpp
+  - name: Closest Pair
+    codes:
+      - closest_pair.hpp
   - name: Half-Plane
     codes:
       - halfplane.hpp

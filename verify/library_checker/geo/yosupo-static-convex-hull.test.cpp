@@ -4,7 +4,7 @@
 #include "../../../src/alfred/geometry/convex.hpp"
 #include <iostream>
 
-int main(int argc, char const *argv[]) {
+int main() {
 	int T;
 	optimizeIO(), std::cin >> T;
 	while (T--) {

@@ -42,6 +42,15 @@ Verification lives under `verify/` and mirrors the source of truth:
 - `verify/aizu/` for AOJ problems.
 - `verify/standalone/` for randomized and brute-force tests.
 
+Run the same `competitive-verifier` pipeline locally:
+
+```sh
+python3 tools/verify.py
+python3 tools/verify.py verify/aizu/geometry verify/library_checker/geo
+```
+
+See `verify/README.md` for installation, filtering, offline use, and caching.
+
 ## PDF generation
 
 The canonical generator lives under `tools/pdf/`:

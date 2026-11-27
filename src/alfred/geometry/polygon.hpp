@@ -1,160 +1,105 @@
 #pragma once
 
 #include "line.hpp"
-
 #include <algorithm>
-#include <cmath>
 #include <vector>
 
-// A polygon is a vertex sequence.  Edges are (p[i], p[(i+1)%n]); the polygon
-// may be open in the container, even though it is geometrically closed.
-// Functions that need an orientation document it explicitly.
+// Cyclic vertices, without repeating the first vertex at the end.
 template <class T>
 using Polygon = std::vector<Point<T>>;
 
-// Shoelace sum, i.e. twice the signed area.  Counterclockwise input is
-// positive and clockwise input is negative.  This value is exact for
-// integral coordinates and is often more convenient than actual area.
+// TWICE the signed area: CCW positive. Integer result is exact if it fits.
 template <class T>
 scalar_t<T> area(const Polygon<T> &p) {
-	using R = scalar_t<T>;
-	R s = 0;
-	for (int i = 1, n = p.size(); i + 1 < n; i++) {
-		s += cross(p[i] - p[0], p[i + 1] - p[0]);
-	}
+	scalar_t<T> s = 0;
+	for (int i = 1; i + 1 < int(p.size()); ++i)
+		s += cross(p[0], p[i], p[i + 1]);
 	return s;
 }
 
-// Centroid of a simple polygon.  The formula is signed and therefore works
-// for clockwise and counterclockwise input.  If the signed area is zero,
-// the function falls back to the arithmetic mean of the vertices.
-// The result is floating-point when T is integral.
+// Simple polygon centroid. A zero-area input falls back to the vertex mean;
+// empty input returns the origin. Translate first to reduce cancellation.
 template <class T>
 Point<calc_t<T>> centroid(const Polygon<T> &p) {
 	using U = calc_t<T>;
 	if (p.empty()) return {};
-	using R = scalar_t<T>;
-	R sw = 0;
-	U x = 0, y = 0;
-	for (int i = 0, n = p.size(); i < n; i++) {
-		const Point<T> &a = p[i], &b = p[(i + 1) % n];
-		R c = cross(a, b);
-		sw += c;
-		x += (U(a.x) + U(b.x)) * U(c);
-		y += (U(a.y) + U(b.y)) * U(c);
+	Point<U> o(p[0]), sum;
+	U s = 0;
+	for (int i = 0, n = p.size(); i < n; ++i) {
+		Point<U> a = Point<U>(p[i]) - o;
+		Point<U> b = Point<U>(p[(i + 1) % n]) - o;
+		U w = cross(a, b);
+		s += w;
+		sum += (a + b) * w;
 	}
-	if (sgn(sw) == 0) {
-		U sx = 0, sy = 0;
-		for (const auto &q : p) sx += q.x, sy += q.y;
-		return Point<U>(sx / p.size(), sy / p.size());
-	}
-	U de = U(sw) * U(3);
-	return Point<U>(x / de, y / de);
+	if (s != 0) return o + sum / (U(3) * s);
+	sum = {};
+	for (const auto &q : p) sum += Point<U>(q) - o;
+	return o + sum / U(p.size());
 }
 
-// Point classification by winding number.
-// Return value: 0 outside, 1 strictly inside, 2 on an edge or vertex.
-// The boundary check is performed first, so boundary points never become
-// ambiguous.  The polygon is assumed to be simple.
-// Complexity: O(n).
+// 0 outside, 1 strictly inside, 2 boundary. Simple polygon, either winding.
+// Empty/point/segment inputs are allowed. O(n), exact for integer input.
 template <class T>
 int point_in_polygon(const Point<T> &p, const Polygon<T> &poly) {
-	int n = poly.size();
-	for (int i = 0; i < n; i++) {
-		if (point_on_segment(p, Line<T>(poly[i], poly[(i + 1) % n]))) {
-			return 2;
-		}
-	}
-
-	int wn = 0;
-	for (int i = 0; i < n; i++) {
-		Point<T> a = poly[i], b = poly[(i + 1) % n];
-		if (cmp(a.y, p.y) <= 0) {
-			if (cmp(b.y, p.y) > 0 && orient(a, b, p) > 0) wn++;
-		} else {
-			if (cmp(b.y, p.y) <= 0 && orient(a, b, p) < 0) wn--;
-		}
+	int wn = 0, n = poly.size();
+	for (int i = 0; i < n; ++i) {
+		const auto &a = poly[i], &b = poly[(i + 1) % n];
+		if (point_on_segment(p, Line<T>(a, b))) return 2;
+		int x = cmp(a.y, p.y), y = cmp(b.y, p.y), z = orient(a, b, p);
+		if (x <= 0 && y > 0 && z > 0) ++wn;
+		if (y <= 0 && x > 0 && z < 0) --wn;
 	}
 	return wn != 0 ? 1 : 0;
 }
 
-// Tests whether the closed segment l lies completely inside or on the
-// boundary of poly.  The implementation cuts the segment at every
-// intersection with a polygon edge and checks the midpoint of each resulting
-// interval.  This handles concave polygons and boundary-touching segments,
-// including segments passing through a vertex.
-//
-// Complexity: O(n^2) in the current form because each midpoint is tested
-// with point_in_polygon.  It is intended for occasional robust checks, not
-// as an inner loop of a high-performance algorithm.
+// Clip a CONVEX polygon by the closed left half-plane of a->b. O(n).
+// A zero-length clipping line is invalid and returns {}. Constructed
+// vertices are floating point; empty/point/segment results are allowed.
+template <class T>
+Polygon<calc_t<T>> cut_polygon(const Polygon<T> &poly, const Line<T> &l) {
+	using U = calc_t<T>;
+	if (l.a == l.b) return {};
+	Polygon<U> res;
+	auto add = [&](const Point<U> &q) {
+		if (res.empty() || !same_point(res.back(), q)) res.push_back(q);
+	};
+	for (int i = 0, n = poly.size(); i < n; ++i) {
+		const auto &a = poly[i], &b = poly[(i + 1) % n];
+		int x = orient(l.a, l.b, a), y = orient(l.a, l.b, b);
+		if (x >= 0) add(Point<U>(a));
+		if (x * y < 0) add(*line_intersection(Line<T>(a, b), l));
+	}
+	if (res.size() > 1 && same_point(res.front(), res.back())) res.pop_back();
+	return res;
+}
+
+// Closed segment contained in a simple polygon, including its boundary.
+// Split at edge intersections, then classify each open interval. O(n^2).
+// Constructions use floating point even for integer input.
 template <class T>
 bool segment_in_polygon(const Line<T> &l, const Polygon<T> &poly) {
 	using U = calc_t<T>;
-	if (l.a == l.b) return point_in_polygon(l.a, poly) != 0;
-
-	Point<U> a(l.a), b(l.b), d = b - a;
-	auto par = [&](const Point<U> &p) {
-		if (std::abs(d.x) >= std::abs(d.y)) return (p.x - a.x) / d.x;
-		return (p.y - a.y) / d.y;
+	if (!point_in_polygon(l.a, poly) || !point_in_polygon(l.b, poly))
+		return false;
+	if (l.a == l.b) return true;
+	Point<U> a(l.a), d = Point<U>(l.b) - a;
+	auto par = [&](const Point<U> &q) {
+		return std::abs(d.x) >= std::abs(d.y) ? (q.x - a.x) / d.x
+		                                      : (q.y - a.y) / d.y;
 	};
-
-	std::vector<U> cs{0, 1};
-	Polygon<U> q(poly.begin(), poly.end());
-	for (int i = 0, n = poly.size(); i < n; i++) {
-		auto [type, p, r] =
+	std::vector<U> t{0, 1};
+	for (int i = 0, n = poly.size(); i < n; ++i) {
+		auto [type, p, q] =
 		    segment_intersection(l, Line<T>(poly[i], poly[(i + 1) % n]));
-		if (type == 0) continue;
-		cs.push_back(par(p));
-		if (type == 2) cs.push_back(par(r));
+		if (!type) continue;
+		t.push_back(std::clamp(par(p), U(0), U(1)));
+		if (type == 2) t.push_back(std::clamp(par(q), U(0), U(1)));
 	}
-	std::sort(cs.begin(), cs.end());
-	cs.erase(
-	    std::unique(
-	        cs.begin(), cs.end(),
-	        [](U x, U y) { return std::abs(x - y) <= eps<U> * U(16); }
-	    ),
-	    cs.end()
-	);
-
-	for (int i = 0; i + 1 < int(cs.size()); i++) {
-		U t = (cs[i] + cs[i + 1]) / 2;
-		Point<U> m = a + d * t;
-		if (point_in_polygon(m, q) == 0) return false;
+	std::sort(t.begin(), t.end());
+	Polygon<U> p(poly.begin(), poly.end());
+	for (int i = 1; i < int(t.size()); ++i) {
+		if (!point_in_polygon(a + d * ((t[i - 1] + t[i]) / 2), p)) return false;
 	}
 	return true;
-}
-
-// Clip a polygon by the closed left half-plane of directed line.
-// Points with orient(line.a, line.b, p) >= 0 are kept, so points exactly on
-// the clipping line are retained.  The routine works for any simple polygon
-// (Sutherland-Hodgman clipping by one line), but the output may contain
-// redundant collinear vertices.  A degenerate clipping line returns {}.
-// The result uses calc_t<T>, so an integral input produces floating-point
-// vertices.
-template <class T>
-Polygon<calc_t<T>> cut_polygon(const Polygon<T> &poly, const Line<T> &line) {
-	using U = calc_t<T>;
-	Polygon<U> p(poly.begin(), poly.end());
-	if (p.empty() || line.a == line.b) return {};
-	Point<U> la(line.a), lb(line.b);
-
-	Polygon<U> res;
-	auto add = [&](const Point<U> &p) {
-		if (res.empty() || res.back() != p) res.push_back(p);
-	};
-	for (int i = 0, n = p.size(); i < n; i++) {
-		Point<U> cur = p[i], nxt = p[(i + 1) % n];
-		int sc = orient(la, lb, cur), sn = orient(la, lb, nxt);
-		if (sc >= 0) {
-			if (sn >= 0) {
-				add(cur);
-			} else {
-				add(line_intersection(Line<U>(cur, nxt), Line<U>(la, lb)));
-			}
-		} else if (sn >= 0) {
-			add(line_intersection(Line<U>(cur, nxt), Line<U>(la, lb)));
-		}
-	}
-	if (!res.empty() && res.front() == res.back()) res.pop_back();
-	return res;
 }

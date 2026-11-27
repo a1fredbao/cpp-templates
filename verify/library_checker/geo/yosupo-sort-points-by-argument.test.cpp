@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <iostream>
 
-int main(int argc, char const *argv[]) {
+int main() {
 	int n;
 	optimizeIO(), std::cin >> n;
 	std::vector<Point<long long>> p(n);

@@ -4,6 +4,7 @@
 // include only the header you need when copying a single template to a
 // contest submission.
 #include "circle.hpp"
+#include "closest_pair.hpp"
 #include "config.hpp"
 #include "convex.hpp"
 #include "halfplane.hpp"

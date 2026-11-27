@@ -12,7 +12,7 @@ uses umbrella headers for convenient submission and printing.
 - `math/`: number theory, combinatorics, linear algebra, and transforms.
 - `math/poly.hpp`: polynomial and formal power series operations.
 - `string/`: hashing, KMP, Z, suffix array, automata, and Lyndon tools.
-- `geometry/`: 2D and 3D geometry.
+- `geometry/`: contest-oriented 2D geometry.
 
 ## Umbrella headers
 
