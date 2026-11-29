@@ -1,20 +1,12 @@
 // competitive-verifier: STANDALONE
 
 #include "../../src/alfred/data_structure/binary_alarm.hpp"
-#include "../../src/alfred/data_structure/cartesian.hpp"
 #include "../../src/alfred/data_structure/chtholly.hpp"
 #include "../../src/alfred/data_structure/hashmap.hpp"
-#include "../../src/alfred/data_structure/priority_set.hpp"
 #include <cassert>
-#include <functional>
 #include <vector>
 
 int main() {
-	{
-		std::vector<int> a{3, 1, 2};
-		auto [root, ch] = cartesian(a);
-		assert(root == 1 && ch[1] == std::make_pair(0, 2));
-	}
 	{
 		HashMap<int, long long> h;
 		h.init(8);
@@ -24,16 +16,6 @@ int main() {
 		assert(h.contains(3) && !h.contains(5));
 		h.clear();
 		assert(h.size() == 0 && !h.contains(3));
-	}
-	{
-		PrioritySet<int, std::less<int>> lo;
-		PrioritySet<int, std::greater<int>> hi;
-		for (int x : {3, 1, 4, 1, 5}) lo.insert(x), hi.insert(x);
-		assert(lo.top() == 5 && hi.top() == 1);
-		lo.erase(5), hi.erase(5);
-		assert(lo.top() == 4 && hi.top() == 1);
-		lo.erase(1), hi.erase(1);
-		assert(hi.top() == 1 && lo.size() == 3 && hi.size() == 3);
 	}
 	{
 		ChthollyTree<long long> tr(10, 0);

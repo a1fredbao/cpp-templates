@@ -123,9 +123,37 @@ jobs:
           path: ${{runner.temp}}/result.json
           retention-days: 1
 
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up competitive-verifier
+        uses: competitive-verifier/actions/setup@v2
+        with:
+          cache-pip: true
+      - name: Install coverage reporter
+        run: python -m pip install gcovr==8.8
+      - name: Verify official problems with coverage
+        run: python3 tools/coverage.py
+      - name: Coverage summary
+        if: always()
+        run: |
+          if test -f build/coverage/report/summary.md; then
+            cat build/coverage/report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Coverage-${{ runner.os }}
+          path: build/coverage/report
+          if-no-files-found: error
+          retention-days: 30
+
   docs-and-check:
     runs-on: ubuntu-latest
-    needs: [verify]
+    needs: [verify, coverage]
     outputs:
       upload-pages: ${{steps.upload-pages.outcome == 'success'}}
     steps:
@@ -182,6 +210,8 @@ jobs:
         with:
           source: _jekyll
           destination: _site
+      - name: Add coverage report to Pages
+        run: cp -R .artifacts/Coverage-${{ runner.os }} _site/coverage
       - name: Upload artifact
         id: upload-pages
         uses: actions/upload-pages-artifact@v5

@@ -9,7 +9,7 @@ suite, and PDF tooling are intentionally separated.
 
 ```text
 src/alfred/     C++ library body
-verify/         Library Checker, AOJ, and standalone verification
+verify/         Library Checker, AOJ, and retained regression checks
 tools/pdf/      PDF generator, manifests, and LaTeX templates
 tools/install/  Installation and uninstallation scripts
 thirdparty/     Jiangly and Watashi reference material
@@ -40,7 +40,7 @@ Verification lives under `verify/` and mirrors the source of truth:
 
 - `verify/library_checker/` for Library Checker problems.
 - `verify/aizu/` for AOJ problems.
-- `verify/standalone/` for randomized and brute-force tests.
+- `verify/standalone/` for existing regressions without an equivalent judge task.
 
 Run the same `competitive-verifier` pipeline locally:
 
@@ -50,6 +50,10 @@ python3 tools/verify.py verify/aizu/geometry verify/library_checker/geo
 ```
 
 See `verify/README.md` for installation, filtering, offline use, and caching.
+Public API coverage and remaining gaps are listed in [verify/coverage.md](verify/coverage.md).
+Run `python3 tools/coverage.py` for function, line and branch reports from official
+judge data. CI uploads the report as `Coverage-Linux` and publishes it under the
+existing GitHub Pages site's `coverage/` path after successful main builds.
 
 ## PDF generation
 

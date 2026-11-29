@@ -150,7 +150,8 @@ struct MCMF_Dijkstra {
 		return dis[t] != std::numeric_limits<Cost>::max();
 	}
 	inline std::pair<Cap, Cost> maxflow(int s, int t) {
-		assert(init_potentials(s));
+		[[maybe_unused]] bool valid = init_potentials(s);
+		assert(valid);
 		Cap flow = 0;
 		Cost cost = 0;
 		while (dijkstra(s, t)) {

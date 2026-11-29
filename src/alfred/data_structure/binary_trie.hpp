@@ -1,8 +1,11 @@
 #pragma once
 // TODO: Require to be rewritten.
 // Thanks neal for this template.
+#include <algorithm>
 #include <array>
+#include <cassert>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 const int BITS = 30;
@@ -64,14 +67,16 @@ struct BinaryTrie { // 01-Trie
 	// Find such an x inserted in the trie that word ^ x is minimized.
 	// Returns such x (x is certain).
 	uint64_t query_min(uint64_t word) {
+		assert(tr[ROOT].starting_with > 0);
 		int node = ROOT;
 		uint64_t val = 0;
 		for (int i = BITS - 1; i >= 0; i--) {
 			int go_bit = word >> i & 1;
-			if (tr[node].child[go_bit] == -1) {
+			if (tr[node].child[go_bit] == -1 ||
+			    tr[tr[node].child[go_bit]].starting_with == 0) {
 				go_bit ^= 1;
 			}
-			val |= 1ull << go_bit;
+			val |= uint64_t(go_bit) << i;
 			node = tr[node].child[go_bit];
 		}
 		return val;
@@ -79,14 +84,16 @@ struct BinaryTrie { // 01-Trie
 	// Find such an x inserted in the trie that word ^ x is maximized.
 	// Returns such x (x is certain).
 	uint64_t query_max(uint64_t word) {
+		assert(tr[ROOT].starting_with > 0);
 		int node = ROOT;
 		uint64_t val = 0;
 		for (int i = BITS - 1; i >= 0; i--) {
 			int go_bit = (word >> i & 1) ^ 1;
-			if (tr[node].child[go_bit] == -1) {
+			if (tr[node].child[go_bit] == -1 ||
+			    tr[tr[node].child[go_bit]].starting_with == 0) {
 				go_bit ^= 1;
 			}
-			val |= 1ull << go_bit;
+			val |= uint64_t(go_bit) << i;
 			node = tr[node].child[go_bit];
 		}
 		return val;
