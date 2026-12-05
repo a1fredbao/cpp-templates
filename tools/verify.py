@@ -21,7 +21,7 @@ def run(cmd, **kwargs):
 
 
 @contextmanager
-def resolve_env(env):
+def resolve_env(env, out=OUT):
     # oj-resolve enumerates git ls-files, including when resolving dependencies.
     # An info-only index includes new files without staging or writing objects.
     raw = subprocess.check_output(
@@ -31,7 +31,7 @@ def resolve_env(env):
     paths = sorted(
         {p for p in raw.split(b"\0") if p and (ROOT / os.fsdecode(p)).is_file()}
     )
-    with tempfile.TemporaryDirectory(prefix="resolve-", dir=OUT) as tmp:
+    with tempfile.TemporaryDirectory(prefix="resolve-", dir=out) as tmp:
         env = {
             **env,
             "GIT_INDEX_FILE": str(Path(tmp) / "index"),
@@ -59,6 +59,12 @@ def main():
         "--config", type=Path, default=Path(".competitive-verifier/config.toml")
     )
     parser.add_argument(
+        "--output-dir", type=Path, default=OUT, help="directory for resolver/results"
+    )
+    parser.add_argument(
+        "--tle", type=float, help="per-case time limit (seconds), e.g. for coverage builds"
+    )
+    parser.add_argument(
         "--force", action="store_true", help="ignore previous verification results"
     )
     parser.add_argument(
@@ -78,19 +84,20 @@ def main():
     cfg = ROOT / args.config
     if not cfg.is_file():
         parser.error(f"config does not exist: {cfg}")
-    OUT.mkdir(parents=True, exist_ok=True)
+    out_dir = (ROOT / args.output_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env.setdefault(
         "COMPETITIVE_VERIFY_CONFIG_PATH", str(ROOT / ".competitive-verifier")
     )
-    files = OUT / "files.json"
+    files = out_dir / "files.json"
     cmd = [cv, "oj-resolve", "--config", str(cfg), "--no-bundle"]
     if args.paths:
         # Keep every library header in the dependency graph: otherwise native
         # hash-based reuse can miss changes to headers outside the selection.
         cmd += ["--include", "src/alfred/", *args.paths]
     cmd += ["--exclude", "main.py", "tools/"]
-    with resolve_env(env) as selected, files.open("w") as out:
+    with resolve_env(env, out_dir) as selected, files.open("w") as out:
         run(cmd, env=selected, stdout=out, check=True)
     data = json.loads(files.read_text())
     if not any(f.get("verification") for f in data.get("files", {}).values()):
@@ -117,12 +124,13 @@ def main():
             "COMPETITIVE_VERIFY_CONFIG_PATH",
         )
     }
+    meta["tle"] = args.tle
     key = hashlib.sha256(
         cfg.read_bytes() + version.encode() + json.dumps(meta, sort_keys=True).encode()
     ).hexdigest()
-    state = OUT / "state.json"
+    state = out_dir / "state.json"
     result, pending, prev = (
-        OUT / x for x in ("result.json", "result.tmp.json", "previous.json")
+        out_dir / x for x in ("result.json", "result.tmp.json", "previous.json")
     )
     try:
         old_key = json.loads(state.read_text()).get("key")
@@ -144,6 +152,8 @@ def main():
         cmd += ["--prev-result", str(prev)]
     if args.no_download:
         cmd += ["--no-download"]
+    if args.tle is not None:
+        cmd += ["--tle", str(args.tle)]
     pending.unlink(missing_ok=True)
     verified = run(cmd, env=env, stdout=subprocess.DEVNULL)
     if not pending.exists():

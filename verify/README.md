@@ -1,7 +1,8 @@
 # Verification
 
 测试按判题来源组织：`library_checker/` 对应 Library Checker，`aizu/` 对应 AOJ，
-`standalone/` 保留其他模块已有的随机或暴力测试。几何模块只新增外部题验证入口。
+`standalone/` 仅保留未被正式题替代的已有公开接口回归；不再新增 standalone。
+公开接口与题目映射、剩余缺口及函数级执行报告见 [coverage.md](coverage.md)。
 
 每个外部题入口第一行必须是 `// competitive-verifier: PROBLEM <url>`。
 浮点输出还应声明 `// competitive-verifier: ERROR 1e-8` 等题目允许的误差；
@@ -61,3 +62,8 @@ python3 tools/verify.py --resolve-only verify/aizu/geometry
 本地脚本依次执行同样的 `oj-resolve → verify → check`，不分片，不生成或发布文档。
 本地解析使用 `--no-bundle`，直接编译工作区源码；编译选项仍完全来自同一份配置。
 当前已用 `competitive-verifier 4.2.2` 实跑验证过本地入口和成功结果复用。
+
+独立 coverage job 使用相同的官方判题流程，以 GCC/gcov 插桩并通过 gcovr 输出
+函数、行和分支报告。Actions Summary 和 `Coverage-Linux` artifact 可查看；
+main 成功后报告随现有 Pages 发布到 `coverage/`。本地使用 `python3 tools/coverage.py`，
+其独立缓存与强制重跑保证数据不混入普通验证或旧 profile。

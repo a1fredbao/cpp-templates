@@ -2,21 +2,45 @@
 
 #include "../../../src/alfred/core/io.hpp"
 #include "../../../src/alfred/graph/two_sat.hpp"
+#include <algorithm>
+#include <cstdlib>
 #include <iostream>
+#include <utility>
+#include <vector>
 
-int main(int argc, char const *argv[]) {
+int main() {
 	std::string s;
-	int n, m, x, y, v;
+	int n, m;
 	optimizeIO(), std::cin >> s >> s >> n >> m;
 
 	TwoSAT TS(n);
 
-	while (m--) {
-		std::cin >> x >> y >> v;
-		bool v1 = true, v2 = true;
-		if (x < 0) v1 = false, x = -x;
-		if (y < 0) v2 = false, y = -y;
-		TS.add(x - 1, v1, y - 1, v2);
+	std::vector<std::pair<int, int>> clauses(m);
+	for (auto &[x, y] : clauses) {
+		int zero;
+		std::cin >> x >> y >> zero;
+		if (x > y) std::swap(x, y);
+	}
+	std::sort(clauses.begin(), clauses.end());
+	clauses.erase(std::unique(clauses.begin(), clauses.end()), clauses.end());
+	for (auto [x, y] : clauses) {
+		if (x == y) {
+			TS.set(std::abs(x) - 1, x > 0);
+		} else if (x != -y) {
+			// (a or b) and (!a or !b) require exactly one literal true.
+			std::pair<int, int> opposite{-y, -x};
+			if (std::binary_search(clauses.begin(), clauses.end(), opposite)) {
+				if (std::pair{x, y} < opposite) {
+					if ((x > 0) == (y > 0)) {
+						TS.diff(std::abs(x) - 1, std::abs(y) - 1);
+					} else {
+						TS.same(std::abs(x) - 1, std::abs(y) - 1);
+					}
+				}
+			} else {
+				TS.add(std::abs(x) - 1, x > 0, std::abs(y) - 1, y > 0);
+			}
+		}
 	}
 
 	TS.init();
