@@ -72,6 +72,25 @@ python main.py --preset both --output-dir build
 
 See `tools/pdf/README.md` for custom config and manifest regeneration.
 
+## Cleaning generated files
+
+```sh
+python3 tools/clean.py --dry-run         # Preview the paths to remove.
+python3 tools/clean.py                   # Clean outputs, keeping reusable caches.
+python3 tools/clean.py --cache --dry-run # Preview a cleanup including caches.
+python3 tools/clean.py --cache           # Also remove verifier/data caches.
+```
+
+The script removes generated `build/` contents (including coverage reports and
+PDF/LaTeX outputs), temporary files, generated verifier bundles/Pages outputs,
+Python bytecode caches, and `.DS_Store` files. By default it keeps `build/verify/`,
+`.competitive-verifier/cache/`, `build/coverage/native/cache/`,
+`build/uv-cache/`, and `merged-result.json`; `--cache` removes these too.
+Tracked files, virtual environments outside output directories, and the installed
+tools in `build/uv-tools/` are preserved. Symlinks are never traversed.
+Run it when verification and coverage jobs have finished. Custom output/cache
+locations outside these repository paths are left to their owner.
+
 ## Installation and uninstallation
 
 The installation script is located under `tools/install/`:
