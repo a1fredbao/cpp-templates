@@ -41,7 +41,7 @@ std::ostream &operator<<(std::ostream &out, i128 x) {
 	if (x < 0) {
 		out << '-', x = -x;
 	}
-	uint8_t i = 0;
+	int i = 0;
 	static char c[64];
 	do {
 		c[i++] = (x % 10) ^ 48;
@@ -52,7 +52,7 @@ std::ostream &operator<<(std::ostream &out, i128 x) {
 }
 
 std::ostream &operator<<(std::ostream &out, u128 x) {
-	uint8_t i = 0;
+	int i = 0;
 	static char c[64];
 	do {
 		c[i++] = (x % 10) ^ 48;
