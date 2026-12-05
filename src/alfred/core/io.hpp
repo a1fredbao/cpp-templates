@@ -21,7 +21,7 @@ inline void write_vec(std::vector<T> vec, bool in_line = false) {
 std::istream &operator>>(std::istream &in, i128 &x) {
 	std::string s;
 	in >> s, x = 0;
-	for (int i = (s[0] == '-'); i < s.size(); i++) {
+	for (size_t i = (s[0] == '-'); i < s.size(); i++) {
 		x = x * 10 + (s[i] - '0');
 	}
 	if (!s.empty() && s[0] == '-') x = -x;
