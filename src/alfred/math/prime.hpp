@@ -83,6 +83,7 @@ inline void fac(u64 n, std::vector<std::pair<u64, int>> &v) {
 
 } // namespace nt
 
+// returns (p, minp)
 inline std::pair<std::vector<int>, std::vector<int>> euler_sieve(int n) {
 	std::vector<int> p, lp(n + 1);
 	for (int i = 2; i <= n; i++) {
