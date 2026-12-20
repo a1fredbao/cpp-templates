@@ -46,7 +46,9 @@ inline bool in_range(V v, T l, T r) {
 template <class T>
 inline T isqrt(T x) {
 	T res = std::sqrt(x);
-	if (res * res > x) res--;
+	// Division avoids overflowing when sqrt rounds up at the integer limit.
+	if (res > 0 && res > x / res) res--;
+	if (res + 1 <= x / (res + 1)) res++;
 	return res;
 }
 

@@ -150,13 +150,21 @@ struct Poly : std::vector<mint> {
 		}
 		return f.pre(m);
 	}
-	Poly pow(int k, int m) const {
+	Poly pow(int64_t k, int m) const {
+		assert(k >= 0);
+		if (m == 0) return {};
+		if (k == 0) {
+			Poly r(m);
+			r[0] = 1;
+			return r;
+		}
 		int i = 0;
 		while (i < n() && at(i) == 0) i++;
-		if (i == n() || 1ll * i * k >= m) return Poly(m);
+		if (i == n() || (i && k > (m - 1) / i)) return Poly(m);
+		int low = i * k;
 		mint v = at(i), c = v.pow(k);
 		Poly f = shift(-i) * v.inv();
-		return ((f.log(m - i * k) * mint(k)).exp(m - i * k).shift(i * k) * c)
+		return ((f.log(m - low) * mint(k)).exp(m - low).shift(low) * c)
 		    .pre(m);
 	}
 	bool has_sqrt() const {

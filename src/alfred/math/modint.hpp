@@ -23,6 +23,7 @@ struct ModInt {
 	static constexpr u32 R = calc_r();
 	static constexpr u32 N2 = -u64(M) % M;
 
+	// Keep the stored residue in [0, M), including Montgomery residues.
 	u32 a;
 	constexpr ModInt() : a(0) {}
 	template <class T>
@@ -41,7 +42,8 @@ struct ModInt {
 	}
 
 	static constexpr u32 red(u64 b) {
-		return (b + u64(u32(b) * u32(-R)) * M) >> 32;
+		u32 x = (b + u64(u32(b) * u32(-R)) * M) >> 32;
+		return x >= M ? x - M : x;
 	}
 	static constexpr u32 enc(u32 x) {
 		if constexpr (M & 1) {
@@ -68,11 +70,13 @@ struct ModInt {
 	static constexpr u32 mod() { return M; }
 
 	constexpr ModInt &operator+=(const ModInt &b) {
-		if (i32(a += b.a - 2 * M) < 0) a += 2 * M;
+		a += b.a;
+		if (a >= M) a -= M;
 		return *this;
 	}
 	constexpr ModInt &operator-=(const ModInt &b) {
-		if (i32(a -= b.a) < 0) a += 2 * M;
+		if (a < b.a) a += M;
+		a -= b.a;
 		return *this;
 	}
 	constexpr ModInt &operator*=(const ModInt &b) {
@@ -170,6 +174,7 @@ struct DynamicModInt {
 	};
 	static inline Init init;
 
+	// As in ModInt, a is always a canonical residue in [0, M).
 	u32 a;
 	DynamicModInt() : a(0) {}
 	template <class T>
@@ -187,7 +192,10 @@ struct DynamicModInt {
 		}
 	}
 
-	static u32 red(u64 b) { return (b + u64(u32(b) * u32(-R)) * M) >> 32; }
+	static u32 red(u64 b) {
+		u32 x = (b + u64(u32(b) * u32(-R)) * M) >> 32;
+		return x >= M ? x - M : x;
+	}
 	static u32 enc(u32 x) { return (M & 1) ? red(u64(x) * N2) : x; }
 	static u32 mul(u32 x, u32 y) {
 		return (M & 1) ? red(u64(x) * y) : u32(u64(x) * y % M);
@@ -203,11 +211,13 @@ struct DynamicModInt {
 	static u32 mod() { return M; }
 
 	DynamicModInt &operator+=(const DynamicModInt &b) {
-		if (i32(a += b.a - 2 * M) < 0) a += 2 * M;
+		a += b.a;
+		if (a >= M) a -= M;
 		return *this;
 	}
 	DynamicModInt &operator-=(const DynamicModInt &b) {
-		if (i32(a -= b.a) < 0) a += 2 * M;
+		if (a < b.a) a += M;
+		a -= b.a;
 		return *this;
 	}
 	DynamicModInt &operator*=(const DynamicModInt &b) {
