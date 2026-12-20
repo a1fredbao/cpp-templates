@@ -13,7 +13,8 @@ int main() {
 		std::vector<Point<long long>> p(n);
 		for (auto &[x, y] : p) std::cin >> x >> y;
 		auto hull = convex_hull(p);
-		write_vec(hull);
+		std::cout << hull.size() << '\n';
+		for (auto &[x, y] : hull) std::cout << x << ' ' << y << '\n';
 	}
 	return 0;
 }

@@ -1,8 +1,7 @@
 # Verification
 
 测试按判题来源组织：`library_checker/` 对应 Library Checker，`aizu/` 对应 AOJ，
-`standalone/` 仅保留未被正式题替代的已有公开接口回归；不再新增 standalone。
-公开接口与题目映射、剩余缺口及函数级执行报告见 [coverage.md](coverage.md)。
+`standalone/` 保留其他模块已有的随机或暴力测试。几何模块只新增外部题验证入口。
 
 每个外部题入口第一行必须是 `// competitive-verifier: PROBLEM <url>`。
 浮点输出还应声明 `// competitive-verifier: ERROR 1e-8` 等题目允许的误差；
@@ -62,27 +61,3 @@ python3 tools/verify.py --resolve-only verify/aizu/geometry
 本地脚本依次执行同样的 `oj-resolve → verify → check`，不分片，不生成或发布文档。
 本地解析使用 `--no-bundle`，直接编译工作区源码；编译选项仍完全来自同一份配置。
 当前已用 `competitive-verifier 4.2.2` 实跑验证过本地入口和成功结果复用。
-
-独立 coverage job 使用相同的官方判题流程，以 GCC/gcov 插桩并通过 gcovr 输出
-函数、行和分支报告。Actions Summary 和 `Coverage-Linux` artifact 可查看；
-main 成功后报告随现有 Pages 发布到 `coverage/`。本地使用 `python3 tools/coverage.py`，
-其独立缓存与强制重跑保证数据不混入普通验证或旧 profile。
-
-## 为什么 coverage 还要重新验证？
-
-coverage 也直接使用 `competitive-verifier` 判题：`tools/coverage.py` 调用
-`tools/verify.py --force`，只是改用 `-O1 --coverage -fno-inline` 插桩编译。
-普通 `-O2` 验证留下的成功结果不包含执行计数，不能据此生成 coverage；
-需要编译产生 `.gcno` 并执行插桩程序产生 `.gcda`。每轮清除旧 profile 后，
-若继续复用成功结果而跳过执行，本轮报告就会缺失数据。
-
-缓存要分开看：普通验证会复用 `build/verify/` 中未变更的成功结果；
-coverage 每轮重新编译和执行，但保留 `build/coverage/native/cache/` 中的题目数据，
-可用 `python3 tools/coverage.py --no-download` 禁止下载。两者的原生题目缓存目前
-彼此独立，`--no-download` 不会自动借用另一套目录。原生缓存同时存放编译产物，
-不能简单把整个目录链接到一起，否则普通构建与插桩构建可能互相覆盖。
-CI 目前持久化普通验证的 `merged-result.json`，没有跨工作流保存 coverage 的原生缓存。
-
-日常清理用 `python3 tools/clean.py`，会保留这些可复用缓存；
-`python3 tools/clean.py --cache` 则连同缓存一并清除，之后需要重新下载和验证。
-两种模式都支持 `--dry-run` 预览，执行前请先结束正在运行的验证任务。

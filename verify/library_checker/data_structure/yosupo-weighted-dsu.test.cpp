@@ -11,8 +11,7 @@ using mint = ModInt<998244353>;
 int main(int argc, char const *argv[]) {
 	optimizeIO(), std::cin >> n >> q;
 
-	WeightedDSU<mint> dsu;
-	dsu.init(n);
+	WeightedDSU<mint> dsu(n);
 
 	while (q--) {
 		std::cin >> opt >> u >> v;

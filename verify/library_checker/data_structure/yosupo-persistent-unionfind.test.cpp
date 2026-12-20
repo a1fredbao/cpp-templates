@@ -20,8 +20,7 @@ int main(int argc, char const *argv[]) {
 
 	// Answer every query by walking the version tree with rollbacks.
 	std::vector<int> ans(q);
-	CancelDSU dsu;
-	dsu.init(n);
+	CancelDSU dsu(n);
 	struct Frame {
 		int node, idx, merges;
 	};
